@@ -1,0 +1,56 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: FFmpeg
+        run: choco install ffmpeg --no-progress -y
+      - name: Packages
+        run: python -m pip install -r requirements.txt
+      - name: Tests
+        run: python -X utf8 -m unittest discover -s tests -v
+      - name: Install the Windows download, run it in the background, remove it
+        shell: powershell
+        run: |
+          python -X utf8 scripts\package.py
+          Expand-Archive dist\MediaHubBot-Windows.zip -DestinationPath $env:RUNNER_TEMP -Force
+          cd $env:RUNNER_TEMP\MediaHubBot
+          # Invalid sample token. The bot stops before contacting Telegram and the service stays up.
+          "TELEGRAM_BOT_TOKEN=sample`nTELEGRAM_USER_ID=1" | Out-File -Encoding ascii .env
+          py -3.12 -m venv .venv
+          .venv\Scripts\python.exe -m pip install --quiet -r requirements.txt
+          .venv\Scripts\python.exe -X utf8 scripts\windows_service.py install
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Sleep 5
+          .venv\Scripts\python.exe -X utf8 scripts\windows_service.py status
+          Get-Content bot.log -Encoding utf8
+          Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name MediaHubBot | Out-Null
+          .venv\Scripts\python.exe -X utf8 scripts\windows_service.py remove
+          if ($LASTEXITCODE) { exit 1 }
+          if ((.venv\Scripts\python.exe -X utf8 scripts\windows_service.py status) -notmatch "Not running") { exit 1 }
+
+  release:
+    # Publishes the version named in VERSION once, and only after the Windows job passes.
+    if: github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish a new version
+        run: bash scripts/release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

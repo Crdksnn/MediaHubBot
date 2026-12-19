@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.paused
+.instagram_session
+.instagram_session.new
+.service.*
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+gelistirme/
+dist/
+
+.local-api/
+.announced_version

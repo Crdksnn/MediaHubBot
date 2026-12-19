@@ -1,0 +1,5 @@
+# Direct runtime dependencies verified on macOS arm64 with Python 3.12.14.
+# Transitive dependencies are resolved by pip from these pinned direct packages.
+python-telegram-bot==22.8
+yt-dlp==2026.12.12
+httpx==0.28.1
