@@ -80,7 +80,7 @@ class Folder(unittest.TestCase):
                            ".env": "TELEGRAM_BOT_TOKEN=1:secret\n", ".instagram_session": "key",
                            "local_only.py": "mine\n"}.items():
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / name).write_text(data)
+            (self.root / name).write_bytes(data.encode())
 
 
 class VersionTests(unittest.TestCase):
@@ -189,6 +189,13 @@ class PrepareTests(Folder):
         self.assertIn("import bot", args[2])
         self.assertEqual(kw["cwd"], staged)
         self.assertNotIn("TELEGRAM_BOT_TOKEN", kw["env"])
+
+    def test_line_endings_are_not_a_change(self):
+        (self.root / "requirements.txt").write_bytes(b"httpx==0.28.1\r\n")
+        staged = updater.stage(package(), "9.9", self.root)
+        calls = []
+        updater.prepare(staged, self.root, run=lambda args, **kw: calls.append(args) or ok())
+        self.assertEqual([c[1] for c in calls], ["-c"])
 
     def test_new_packages_then_check(self):
         staged = updater.stage(package(files={"VERSION": "9.9", "bot.py": "",

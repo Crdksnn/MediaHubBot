@@ -2,6 +2,11 @@
 
 The bot sends the lines under the installed version to your Telegram chat once, after an update. Keep each version to five short lines.
 
+## 1.8.1
+- X posts that quote another post now work: the bot downloads the top video.
+- If an X post has several videos, the first one is downloaded.
+- On Windows, automatic updates no longer reinstall packages when nothing changed.
+
 ## 1.8
 - MediaHub Bot now updates itself from GitHub once a day while it runs as a service.
 - Every download is checked against the release checksums and tested before it is installed.

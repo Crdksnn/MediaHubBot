@@ -157,7 +157,9 @@ def prepare(staged, root=None, run=subprocess.run):
     root = root or ROOT
     new, old = staged / "requirements.txt", root / "requirements.txt"
     try:
-        changed = new.read_bytes() != (old.read_bytes() if old.exists() else b"")
+        # Line endings may differ (Windows), the package list may not.
+        changed = (new.read_bytes().replace(b"\r\n", b"\n").strip()
+                   != (old.read_bytes() if old.exists() else b"").replace(b"\r\n", b"\n").strip())
         if changed:
             result = run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
                           "--quiet", "-r", str(new)], cwd=staged, env=child_env(),

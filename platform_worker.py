@@ -421,6 +421,13 @@ def lookup(key, url, session=None):
                 info = info or client.extract_info(url, ie_key=key, download=False, process=False)
                 if key == "Instagram" and ("entries" in info or info.get("_type") == "playlist"):
                     raise SafeReport("IG-MULTI · The public page lists several items without their videos.")
+                if key == "Twitter" and ("entries" in info or info.get("_type") == "playlist"):
+                    # A post with several videos, or one that quotes a post with a video. yt-dlp lists
+                    # the post's own videos first, then the quoted post's: take the top one.
+                    first = next(iter(info.get("entries") or ()), None)
+                    if not isinstance(first, dict) or "entries" in first:
+                        raise SafeReport("No video found in the post.")
+                    info = first
         except Final:
             raise
         except Exception as error:

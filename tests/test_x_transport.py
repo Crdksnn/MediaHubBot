@@ -158,6 +158,37 @@ class ResponseTests(unittest.TestCase):
         item = info["formats"][0]
         self.assertEqual((item["url"], item["width"], item["height"]), (VIDEO, 640, 360))
 
+    def test_top_video_of_a_quote_post(self):
+        def clip(number):
+            url = VIDEO.replace("/1/", f"/{number}/")
+            return {"id_str": str(number), "type": "video", "media_key": f"13_{number}",
+                    "video_info": {"duration_millis": 1000, "variants": [
+                        {"content_type": "video/mp4", "bitrate": 832000, "url": url}]}}, url
+
+        def post(own, quoted):
+            data = copy.deepcopy(TWEET)
+            result = data[1]["data"]["tweetResult"]["result"]
+            result["legacy"]["extended_entities"] = {"media": [m for m, _ in own]} if own else {}
+            if quoted:
+                result["quoted_status_result"] = {"result": {"legacy": {
+                    "full_text": "quoted", "extended_entities": {"media": [m for m, _ in quoted]}}}}
+            return data
+
+        main, inner, second = clip(2), clip(3), clip(4)
+        photo = ({"id_str": "5", "type": "photo", "media_key": "3_5"}, None)
+        cases = [
+            ("own video above a quoted video", post([main], [inner]), main[1]),
+            ("only the quoted post has a video", post([], [inner]), inner[1]),
+            ("photo above a quoted video", post([photo], [inner]), inner[1]),
+            ("two videos in the post", post([main, second], []), main[1]),
+        ]
+        for name, data, expected in cases:
+            with self.subTest(name):
+                _, info, error = restricted(lambda r, d=data: TOKEN if r.path == GUEST else d)
+                self.assertIsNone(error)
+                self.assertNotIn("entries", info)
+                self.assertEqual([f["url"] for f in info["formats"]], [expected])
+
     def test_stream_playlist_is_skipped(self):
         # Live failure on 16 December 2026: the HLS playlist was requested and the allowlist stopped it.
         post = copy.deepcopy(TWEET)
