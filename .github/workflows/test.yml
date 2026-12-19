@@ -42,7 +42,8 @@ jobs:
 
   release:
     # Publishes the version named in VERSION once, and only after the Windows job passes.
-    if: github.ref == 'refs/heads/main'
+    # Releases are published only from Crdksnn/MediaHubBot. Forks and copies run the tests only.
+    if: github.ref == 'refs/heads/main' && github.repository == 'Crdksnn/MediaHubBot'
     needs: windows
     runs-on: ubuntu-latest
     permissions:

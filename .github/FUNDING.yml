@@ -1,0 +1,4 @@
+# Shows the Sponsor button on the GitHub repository page.
+# Exported to the public repository only after the GitHub Sponsors profile is approved
+# (dev/export_public.py --funding).
+github: [Crdksnn]

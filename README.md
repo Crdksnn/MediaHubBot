@@ -91,6 +91,10 @@ To publish a new version, change `VERSION` on `main`. [GitHub Actions](https://g
 
 </details>
 
+## Support the project
+
+MediaHub Bot is free and open source. If it saves you time, you can support its maintenance on [GitHub Sponsors](https://github.com/sponsors/Crdksnn) or with the **Sponsor** button at the top of this page. Bug reports and pull requests are welcome too.
+
 ## Disclaimer
 
 MediaHub Bot is a personal tool that runs on your own computer. Use it only for content you have the right to download, such as your own videos or videos whose owner allows downloading. You are responsible for following copyright law and the terms of each platform. The authors are not affiliated with YouTube, Instagram, X or Telegram and accept no liability for how the software is used.
