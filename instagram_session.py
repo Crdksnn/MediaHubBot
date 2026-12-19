@@ -23,11 +23,9 @@ SIGNED_OUT = ("Instagram did not accept the linked session. It may have expired 
 GUIDE = "https://github.com/Crdksnn/MediaHubBot/blob/main/docs/{}.md#{}"
 
 
-def guides():
-    """Links to the story section of this computer's setup guide, in English and Turkish."""
-    system = "windows" if os.name == "nt" else "mac"
-    return (GUIDE.format(system, "optional-instagram-stories"),
-            GUIDE.format(system + "-tr", "instagram-storyleri-iste%C4%9Fe-ba%C4%9Fl%C4%B1"))
+def guide():
+    """Link to the story section of this computer's setup guide."""
+    return GUIDE.format("windows" if os.name == "nt" else "mac", "optional-instagram-stories")
 
 
 def link_steps():

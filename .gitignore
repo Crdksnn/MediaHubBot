@@ -15,3 +15,5 @@ dist/
 
 .local-api/
 .announced_version
+.update/
+*.update-new

@@ -22,15 +22,13 @@
 
 ## Quick start
 
-**Türkçe kurulum** · [Mac rehberi](docs/mac-tr.md) · [Windows rehberi](docs/windows-tr.md)
-
 | Choose your computer | English setup guide | Maximum file size |
 | --- | --- | --- |
 | **macOS** | [Set up on Mac](docs/mac.md) | 45 MB by default · [2000 MB with the optional local server](docs/mac.md#optional-local-telegram-bot-api-on-macos) |
 | **Windows 10 & 11** | [Set up on Windows](docs/windows.md) | 45 MB |
 
 1. **Create your bot.** Open [@BotFather](https://t.me/BotFather), send `/newbot` and choose a username ending in `bot`. Keep the token private.
-2. **Install and pair.** Download the ZIP above. Follow `INSTALL.md` in English or `KURULUM.md` in Turkish. Paste the token into the installer. Within five minutes, send the full `/pair …` line to **your new bot** in a private chat.
+2. **Install and pair.** Download the ZIP above. Follow `INSTALL.md`. Paste the token into the installer. Within five minutes, send the full `/pair …` line to **your new bot** in a private chat.
 3. **Try a short video.** Send `/status` to check the connection. Send one public video link you have permission to download, then tap **Download** next to a resolution within ten minutes.
 
 > [!TIP]
@@ -78,7 +76,13 @@ Quality: 1920 × 1080
 <details>
 <summary><strong>Updating MediaHub Bot</strong></summary>
 
-Download the [latest release](https://github.com/Crdksnn/MediaHubBot/releases/latest) and follow the update instructions for [Mac](docs/mac.md#update) or [Windows](docs/windows.md#update). Keep your existing settings. The ZIP’s `VERSION` file shows which version you downloaded.
+**From version 1.8 on, the bot updates itself.** Once a day it checks the [latest release](https://github.com/Crdksnn/MediaHubBot/releases/latest) on GitHub. When a newer version is out and no download is running, it fetches the ZIP from GitHub only, checks it against the release's `SHA256SUMS`, tests that the new code starts, keeps a backup and restarts. You get a Telegram message before the restart and the list of changes after it. If the new version can't start, the previous one is restored and you're told. Your `.env`, the Instagram session and `.local-api/` are never touched, and no account or paid service is used.
+
+- Automatic install needs the background service from the setup guide. Without it, the bot only tells you that a new version is available.
+- To get the message only, add `MEDIAHUB_AUTO_UPDATE=off` to `.env` and restart the bot.
+- The daily check sends one request to `api.github.com`, which sees your IP address like any website visit.
+
+**Updating to 1.8 from an older version** is a one-time manual step. Download the [latest release](https://github.com/Crdksnn/MediaHubBot/releases/latest) and follow the update instructions for [Mac](docs/mac.md#update) or [Windows](docs/windows.md#update). Your settings are kept.
 
 </details>
 

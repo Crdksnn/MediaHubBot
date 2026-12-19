@@ -43,7 +43,7 @@ Use `/cancel` to stop a job, `/stop` to sleep and `/restart` to wake the bot. It
 
 ## Update
 
-Save the new ZIP to Downloads and run these lines. Your settings are kept:
+From version 1.8 on, the bot updates itself once a day while the background service runs, and tells you in Telegram before and after. To be told only, add `MEDIAHUB_AUTO_UPDATE=off` to `.env`. To update by hand, or to move to 1.8 from an older version, save the new ZIP to Downloads and run these lines. Your settings are kept:
 
 ```powershell
 cd ~\MediaHubBot

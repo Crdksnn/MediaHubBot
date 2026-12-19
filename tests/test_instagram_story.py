@@ -322,9 +322,9 @@ class StoryBotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(message["parse_mode"], "HTML")
         self.assertIn("instagram_session.py", message["text"])
         self.assertIn("Never send the value here", message["text"])
-        guide, rehber, retry = self.buttons()
+        guide, retry = self.buttons()
         self.assertTrue(guide["url"].endswith("#optional-instagram-stories"))
-        self.assertIn("-tr.md#instagram-storyleri-iste%C4%9Fe-ba%C4%9Fl%C4%B1", rehber["url"])
+        self.assertIn("/docs/", guide["url"])
         self.assertTrue(retry["callback_data"].startswith("story:"))
         # Not linked yet: the tap explains and starts nothing.
         with patch("bot.inspect_source") as fetch:

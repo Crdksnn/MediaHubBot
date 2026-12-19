@@ -12,6 +12,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import httpx
+
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputFile, Update
 from telegram.request import HTTPXRequest
 from telegram.constants import ChatType
@@ -22,6 +24,7 @@ from locks import acquire
 from platforms import MediaError, inspect_source, route
 from youtube_mux import YoutubeMux, clean_leftovers, pairs
 from social import DirectVideo, options as direct_options
+import updater
 
 
 UPLOAD_INTERVAL = 5
@@ -33,6 +36,10 @@ FAILED = "❌ The video could not be sent."
 # Sleep mode is stored in a file, so it survives a reboot.
 PAUSED = Path(__file__).with_name(".paused")
 ASLEEP = "The bot is asleep and ignores links. Send /restart to wake it."
+CHECK_DELAY = 600       # First update check after startup, in seconds.
+CHECK_EVERY = 86_400    # Then once a day.
+UPDATING = "MediaHub Bot is installing an update. Send the link again in a minute."
+
 # The last version announced in Telegram. A different VERSION means an update was installed.
 ANNOUNCED = Path(__file__).with_name(".announced_version")
 
@@ -321,6 +328,8 @@ def launch(message, context, url, resolution=None, info=None):
 async def link(update, context):
     if PAUSED.exists():
         return await update.message.reply_text(ASLEEP)
+    if context.bot_data.get("updating"):
+        return await update.message.reply_text(UPDATING)
     if "job" in context.bot_data:
         return await update.message.reply_text("A job is already running. Send /cancel to cancel it.")
     text = update.message.text.strip()
@@ -342,11 +351,11 @@ async def ask_to_link(message, context, url):
     """Explain the one-time link on the computer, then offer to retry the same story."""
     token = "story:" + secrets.token_urlsafe(12)
     context.bot_data["story"] = (token, url, time.monotonic())
-    english, turkish = instagram_session.guides()
+
     await message.reply_text(
         instagram_session.link_steps(), parse_mode="HTML", disable_web_page_preview=True,
         reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton("📖 Guide", url=english), InlineKeyboardButton("📖 Rehber", url=turkish)],
+            [InlineKeyboardButton("📖 Setup guide", url=instagram_session.guide())],
             [InlineKeyboardButton("🔄 I linked it, try again", callback_data=token)]]))
 
 
@@ -385,6 +394,65 @@ async def select_quality(update, context):
     launch(query.message, context, *choice)
 
 
+async def tell(app, owner_id, text):
+    try:
+        await app.bot.send_message(owner_id, text)
+    except TelegramError:
+        pass
+
+
+async def update_once(app, owner_id):
+    """Check GitHub once. Installs a newer release when the bot is idle, then restarts."""
+    data = app.bot_data
+    try:
+        found = await asyncio.to_thread(updater.newer)
+    except (updater.UpdateError, httpx.HTTPError, OSError):
+        return  # GitHub could not be reached. Try again tomorrow.
+    if not found:
+        return
+    version, zip_url, sums_url = found
+    current = updater.installed()
+    if not data.get("auto_update", True) or os.getenv("MEDIAHUB_SERVICE") != "1":
+        # Off, or no background service to restart the bot: only tell the owner, once per version.
+        if updater.first_time(version):
+            await tell(app, owner_id, f"🆕 MediaHub Bot {version} is available. You have {current}. "
+                                      f"Download it from {updater.PAGE}")
+        return
+    try:
+        staged = await asyncio.to_thread(updater.download, version, zip_url, sums_url)
+    except updater.UpdateError as error:
+        updater.skip(version)
+        return await tell(app, owner_id, f"⚠️ The automatic update to {version} stopped: {error} "
+                                         f"MediaHub Bot {current} keeps running.")
+    except (httpx.HTTPError, OSError):
+        return
+    while "job" in data or "menu" in data:
+        await asyncio.sleep(60)
+    data["updating"] = True
+    try:
+        await asyncio.to_thread(updater.apply, staged)
+    except updater.UpdateError as error:
+        data.pop("updating", None)
+        updater.skip(version)
+        return await tell(app, owner_id, f"⚠️ The automatic update to {version} stopped: {error}")
+    await tell(app, owner_id, f"⬇️ Installing MediaHub Bot {version}. The bot restarts and is back "
+                              "in about a minute. The changes follow after the restart.")
+    data["restart"] = True
+    app.stop_running()
+
+
+async def update_loop(app, owner_id):
+    await asyncio.sleep(CHECK_DELAY)
+    while True:
+        try:
+            await update_once(app, owner_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            pass  # An update problem must never stop the bot.
+        await asyncio.sleep(CHECK_EVERY)
+
+
 def build_app(token: str, owner: str, *, local=False) -> Application:
     if not re.fullmatch(r"[1-9][0-9]*:[A-Za-z0-9_-]+", token):
         raise ValueError("TELEGRAM_BOT_TOKEN is missing or malformed.")
@@ -404,6 +472,10 @@ def build_app(token: str, owner: str, *, local=False) -> Application:
 
     async def ready(app):
         print("MediaHub is connected to Telegram. Press Ctrl+C to stop.", flush=True)
+        app.bot_data["updater"] = asyncio.create_task(update_loop(app, owner_id))
+        problem = updater.notice()
+        if problem:
+            await tell(app, owner_id, problem)
         notice = update_notice()
         if notice:
             version, text = notice
@@ -417,6 +489,10 @@ def build_app(token: str, owner: str, *, local=False) -> Application:
                 pass
 
     async def stop_jobs(app):
+        task = app.bot_data.pop("updater", None)
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
         clear_menu(app.bot_data)
         job = app.bot_data.get("job")
         if job:
@@ -466,11 +542,14 @@ def configured_app():
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             key, sep, value = line.partition("=")
-            if not sep or key not in keys or key in values:
+            if not sep or key not in (*keys, updater.SETTING) or key in values:
                 raise ValueError("Edit .env to match the format of .env.example.")
             values[key] = value.strip()
     args = [os.getenv(key, values.get(key, "")) for key in keys]
-    return build_app(*args, local=True) if local_api.ACTIVE.exists() else build_app(*args)
+    app = build_app(*args, local=True) if local_api.ACTIVE.exists() else build_app(*args)
+    app.bot_data["auto_update"] = updater.enabled(
+        os.getenv(updater.SETTING, values.get(updater.SETTING, "on")))
+    return app
 
 
 def only_copy(token):
@@ -485,6 +564,8 @@ def only_copy(token):
 def main():
     # HTTP request URLs and error details may contain the token.
     logging.disable(logging.CRITICAL)
+    # After an update: count this start, and restore the previous version if the new one keeps failing.
+    updater.starting()
     try:
         app = configured_app()
     except (OSError, UnicodeError):
@@ -492,6 +573,7 @@ def main():
     except ValueError as error:
         raise SystemExit(str(error)) from None
     lock = only_copy(app.bot.token)
+    updater.started()  # The new code loaded and the settings were read.
     clean_leftovers()
     try:
         with local_api.server() if app.bot_data.get("local_api") else nullcontext() as child:

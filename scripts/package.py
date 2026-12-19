@@ -4,13 +4,13 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 # Only this list is packaged, so .env and other local files cannot slip in.
-COMMON = ("VERSION", "CHANGES.md", "bot.py", "instagram_session.py", "local_api.py", "locks.py", "media.py", "pair.py", "platform_worker.py", "platforms.py",
+COMMON = ("VERSION", "CHANGES.md", "bot.py", "instagram_session.py", "updater.py", "local_api.py", "locks.py", "media.py", "pair.py", "platform_worker.py", "platforms.py",
           "social.py", "youtube_mux.py", "requirements.txt", ".env.example", "scripts/story_check.py")
 SYSTEMS = {
     "Windows": {"scripts/windows_service.py": "scripts/windows_service.py",
-                "docs/windows.md": "INSTALL.md", "docs/windows-tr.md": "KURULUM.md"},
+                "docs/windows.md": "INSTALL.md"},
     "Mac": {"scripts/service.py": "scripts/service.py", "install.sh": "install.sh",
-            "docs/mac.md": "INSTALL.md", "docs/mac-tr.md": "KURULUM.md"},
+            "docs/mac.md": "INSTALL.md"},
 }
 
 

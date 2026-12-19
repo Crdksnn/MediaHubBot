@@ -19,7 +19,8 @@ class PackageTests(unittest.TestCase):
                 with zipfile.ZipFile(package.build(system, Path(folder))) as archive:
                     names[system] = {n.removeprefix("MediaHubBot/") for n in archive.namelist()}
                     self.assertNotIn(b"\r\n", archive.read("MediaHubBot/bot.py"))
-                    for guide in ("INSTALL.md", "KURULUM.md"):
+                    self.assertNotIn("KURULUM.md", names[system])
+                    for guide in ("INSTALL.md",):
                         content = archive.read("MediaHubBot/" + guide)
                         for text in (system, "/pair", "/status", "/cancel", "Video sent"):
                             self.assertIn(text.encode(), content)

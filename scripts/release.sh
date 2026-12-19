@@ -11,5 +11,7 @@ if grep -qxF "$tag" <<< "$published"; then
   exit 0
 fi
 python3 scripts/package.py
-gh release create "$tag" dist/*.zip --target "$GITHUB_SHA" --title "MediaHub Bot $tag" \
+# The bot's automatic update checks every download against this list.
+(cd dist && sha256sum MediaHubBot-*.zip > SHA256SUMS)
+gh release create "$tag" dist/*.zip dist/SHA256SUMS --target "$GITHUB_SHA" --title "MediaHub Bot $tag" \
   --notes "Download MediaHubBot-Windows.zip for Windows or MediaHubBot-Mac.zip for Mac. The setup steps are in INSTALL.md inside the ZIP."

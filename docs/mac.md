@@ -30,6 +30,8 @@ Use `/cancel` to stop a job, `/stop` to sleep and `/restart` to wake the bot. It
 
 ## Update
 
+From version 1.8 on, the bot updates itself once a day while the background service runs, and tells you in Telegram before and after. To be told only, add `MEDIAHUB_AUTO_UPDATE=off` to `.env`. To update by hand, or to move to 1.8 from an older version:
+
 Wait for the current job to finish. Move the previous extracted folder out of Downloads, unpack the new ZIP there and repeat step 2. Keep the installed `~/MediaHubBot` folder. Choose `yes` for automatic startup to restart the background bot.
 
 ## Stop or remove
